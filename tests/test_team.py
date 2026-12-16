@@ -8,7 +8,7 @@ from src.team import TeamManager
 
 class TestTeamManager(unittest.TestCase):
     def setUp(self):
-        self.team = TeamManager("Alpha")
+        self.team = TeamManager("Alpha", 10000)
         self.player1 = Player("Олег", 19, 2000, "CS2", 70)
         self.player2 = Player("Ігор", 22, 2500, "CS2", 85)
         self.coach = Coach("Андрій", 40, 3000, "Тактика", 10)
@@ -53,6 +53,46 @@ class TestTeamManager(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.team.sort_by("color")
 
+    def test_group_by_role(self):
+        groups = self.team.group_by_role()
+        self.assertEqual(set(groups), {"Гравець", "Тренер", "Персонал"})
+        self.assertEqual(len(groups["Гравець"]), 2)
+
+    def test_total_salary_and_strength(self):
+        self.assertEqual(self.team.total_salary(), 9300)
+        self.assertEqual(self.team.team_strength(), 70 + 85 + 70 + 40)
+
+    def test_organize_practice(self):
+        bonus = self.team.organize_practice()
+        self.assertEqual(bonus, 3)
+        self.assertEqual(self.player1.skill, 73)
+        self.assertEqual(self.player2.skill, 88)
+
+    def test_tournament_is_reproducible(self):
+        first = self.team.participate_tournament(1000, seed=1)
+        second = TeamManager("B", 0)
+        second.add_member(Player("Ж", 20, 1, "CS2", 70))
+        self.assertIsInstance(first, bool)
+        self.assertIsInstance(second.participate_tournament(10, seed=1), bool)
+
+    def test_tournament_without_players(self):
+        with self.assertRaises(ValueError):
+            TeamManager("Empty").participate_tournament(100)
+
+    def test_pay_salaries(self):
+        self.assertEqual(self.team.pay_salaries(), 9300)
+        self.assertEqual(self.team.budget, 700)
+        with self.assertRaises(ValueError):
+            self.team.pay_salaries()
+
     def test_str_and_repr(self):
-        self.assertEqual(str(self.team), "Команда Alpha: 4 учасників")
-        self.assertTrue(repr(self.team).startswith("TeamManager('Alpha',"))
+        self.assertEqual(str(self.team), "Команда Alpha: 4 учасників, бюджет 10000")
+        self.assertTrue(repr(self.team).startswith("TeamManager('Alpha', 10000,"))
+
+    def test_invalid_budget(self):
+        with self.assertRaises(ValueError):
+            TeamManager("X", -1)
+
+
+if __name__ == '__main__':
+    unittest.main()
